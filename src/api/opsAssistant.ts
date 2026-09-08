@@ -9,6 +9,9 @@ export interface OpsAssistantChatRequest {
   message: string
   session_id?: string
   host_id?: string
+  scope?: 'global' | 'host' | 'application' | 'service' | 'container'
+  target_type?: string
+  target?: string
   time_range?: OpsAssistantTimeRange
   resource_type?: string
   days?: number
@@ -164,6 +167,9 @@ export function streamOpsAssistant(
   const params = new URLSearchParams({ message: data.message })
   if (data.session_id) params.set('session_id', data.session_id)
   if (data.host_id) params.set('host_id', data.host_id)
+  if (data.scope) params.set('scope', data.scope)
+  if (data.target_type) params.set('target_type', data.target_type)
+  if (data.target) params.set('target', data.target)
   if (data.time_range?.from && data.time_range?.to) {
     params.set('from', data.time_range.from)
     params.set('to', data.time_range.to)
