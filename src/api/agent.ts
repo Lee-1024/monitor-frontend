@@ -1,6 +1,10 @@
 import request from '@/utils/request'
 import type { Agent, ApiResponse, PaginatedResponse } from '@/types'
 
+export const setMonitoring = (hostIds: string[], paused: boolean) => request({
+  url: '/v1/agents/monitoring', method: 'put', data: { host_ids: hostIds, paused }
+})
+
 // 获取Agent列表
 export const getAgents = (params?: {
   status?: string

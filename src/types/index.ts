@@ -1,12 +1,14 @@
 // Agent信息
 export interface Agent {
+  monitoring_paused?: boolean
+  paused_at?: string
   host_id: string
   hostname: string
   ip: string
   os: string
   arch: string
   tags: Record<string, string>
-  status: 'online' | 'offline'
+  status: 'online' | 'offline' | 'paused'
   last_seen: string
   created_at: string
 }

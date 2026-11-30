@@ -23,7 +23,10 @@
               <el-option label="全部" value="" />
               <el-option label="在线" value="online" />
               <el-option label="离线" value="offline" />
+              <el-option label="已暂停" value="paused" />
             </el-select>
+            <el-button :disabled="!selected.length" :loading="monitoringBusy" @click="changeMonitoring(selected, true)">批量暂停</el-button>
+            <el-button :disabled="!selected.length" :loading="monitoringBusy" @click="changeMonitoring(selected, false)">批量恢复</el-button>
             <el-button type="primary" :icon="Refresh" @click="fetchAgents">刷新</el-button>
           </div>
         </div>
@@ -48,7 +51,9 @@
         </div>
       </div>
 
-      <el-table :data="filteredAgents" v-loading="loading" table-layout="auto" style="width: 100%">
+      <el-table @selection-change="(rows: Agent[]) => selected = rows" row-key="host_id" :data="filteredAgents" v-loading="loading" table-layout="auto" style="width: 100%">
+        <el-table-column type="selection" width="45" />
+        <el-table-column label="监控状态" min-width="180"><template #default="{ row }"><el-tag :type="row.monitoring_paused ? 'warning' : 'success'">{{ row.monitoring_paused ? '已暂停' : '监控中' }}</el-tag><div v-if="row.paused_at">{{ dayjs(row.paused_at).format('YYYY-MM-DD HH:mm:ss') }}</div></template></el-table-column>
         <el-table-column prop="host_id" label="主机ID" min-width="190" show-overflow-tooltip />
         <el-table-column prop="hostname" label="主机名" min-width="220" show-overflow-tooltip />
         <el-table-column prop="ip" label="IP地址" min-width="150" />
@@ -56,7 +61,7 @@
           <template #default="{ row }">
             <el-tag :type="row.status === 'online' ? 'success' : 'danger'">
               <el-icon><component :is="row.status === 'online' ? CircleCheck : CircleClose" /></el-icon>
-              {{ row.status === 'online' ? '在线' : '离线' }}
+              {{ row.monitoring_paused ? '已暂停' : row.status === 'online' ? '在线' : '离线' }}
             </el-tag>
           </template>
         </el-table-column>
@@ -73,9 +78,10 @@
             {{ dayjs(row.last_seen).format('YYYY-MM-DD HH:mm:ss') }}
           </template>
         </el-table-column>
-        <el-table-column label="操作" fixed="right" width="230" align="center">
+        <el-table-column label="操作" fixed="right" width="330" align="center">
           <template #default="{ row }">
             <div class="table-actions">
+              <el-button size="small" :loading="monitoringBusy" @click="changeMonitoring([row], !row.monitoring_paused)">{{ row.monitoring_paused ? '恢复监控' : '暂停监控' }}</el-button>
               <el-button type="primary" size="small" @click="viewDetail(row.host_id)">
                 详情
               </el-button>
@@ -110,13 +116,25 @@ import { ref, onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search, Refresh, Monitor, CircleCheck, CircleClose } from '@element-plus/icons-vue'
-import { getAgents, deleteAgent } from '@/api/agent'
+import { getAgents, deleteAgent, setMonitoring } from '@/api/agent'
 import type { Agent, ApiResponse, PaginatedResponse } from '@/types'
 import { sortAgents } from '@/utils/agentSort'
 import dayjs from 'dayjs'
 
 const router = useRouter()
 const loading = ref(false)
+const selected = ref<Agent[]>([])
+const monitoringBusy = ref(false)
+const changeMonitoring = async (rows: Agent[], paused: boolean) => {
+  if (!rows.length || monitoringBusy.value) return
+  monitoringBusy.value = true
+  try {
+    await setMonitoring(rows.map(row => row.host_id), paused)
+    ElMessage.success(paused ? '已暂停监控，指标冻结且停止告警通知' : '已恢复监控')
+    await fetchAgents()
+  } catch { ElMessage.error('更新监控状态失败') }
+  finally { monitoringBusy.value = false }
+}
 const agents = ref<Agent[]>([])
 const searchText = ref('')
 const statusFilter = ref('')
@@ -127,7 +145,7 @@ const total = ref(0)
 const pageOnlineCount = computed(() => filteredAgents.value.filter((agent: Agent) => agent.status === 'online').length)
 const pageOfflineCount = computed(() => filteredAgents.value.filter((agent: Agent) => agent.status === 'offline').length)
 const currentFilterText = computed(() => {
-  const statusText = statusFilter.value === 'online' ? '在线' : statusFilter.value === 'offline' ? '离线' : '全部状态'
+  const statusText = statusFilter.value === 'online' ? '在线' : statusFilter.value === 'offline' ? '离线' : statusFilter.value === 'paused' ? '已暂停' : '全部状态'
   return searchText.value ? `${statusText} / ${searchText.value}` : statusText
 })
 

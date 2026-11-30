@@ -13,13 +13,14 @@
       </el-button>
     </div>
 
+    <el-alert v-if="agent.monitoring_paused" type="warning" :closable="false" :title="`监控已暂停（${dayjs(agent.paused_at).format('YYYY-MM-DD HH:mm:ss')}），指标保持暂停时数据，告警通知已停止。`" />
     <!-- 基本信息 -->
     <el-card shadow="hover" v-loading="loading">
       <template #header>
         <div class="card-header">
           <span>主机信息</span>
           <el-tag :type="agent.status === 'online' ? 'success' : 'danger'">
-            {{ agent.status === 'online' ? '在线' : '离线' }}
+            {{ agent.monitoring_paused ? '已暂停' : agent.status === 'online' ? '在线' : '离线' }}
           </el-tag>
         </div>
       </template>
@@ -674,6 +675,7 @@ onMounted(() => {
   
   // 每10秒自动刷新实时指标
   timer = setInterval(() => {
+    fetchAgent()
     fetchLatestMetrics()
   }, 10000)
 })
