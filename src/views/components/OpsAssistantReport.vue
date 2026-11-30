@@ -22,6 +22,7 @@
       <div v-for="cause in report.possible_causes" :key="cause.cause" class="list-item">
         <span>{{ cause.cause }}</span>
         <el-tag size="small" type="info">{{ cause.probability }}</el-tag>
+        <span v-if="cause.evidence_refs?.length">{{ cause.evidence_refs.join(', ') }}</span>
       </div>
     </div>
 

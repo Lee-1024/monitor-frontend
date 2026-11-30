@@ -2,6 +2,7 @@
   <div class="report-section">
     <div class="section-title">关键证据</div>
     <div v-for="item in items" :key="`${item.source}-${item.text}`" class="evidence-item">
+      <el-tag v-if="item.id" size="small" type="info">{{ item.id }}</el-tag>
       <el-link v-if="knowledgeHref(item.source)" type="primary" :href="knowledgeHref(item.source)">
         {{ item.source }}
       </el-link>

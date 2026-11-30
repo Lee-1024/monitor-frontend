@@ -63,6 +63,7 @@ export interface OpsAssistantToolCall {
 }
 
 export interface OpsAssistantEvidence {
+  id?: string
   type: string
   source: string
   text: string
